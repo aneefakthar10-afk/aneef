@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PATH | Choose Your Day</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+
+        :root {
+            --bg-color: #f8f4eb;
+            --card-bg: #ffffff;
+            --text-main: #2c2c2c;
+            --text-muted: #666;
+            --accent: #b08968;
+            --accent-hover: #967259;
+            --shadow: 0 10px 30px rgba(0,0,0,0.05);
+            --transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Lato', sans-serif;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* --- THE LOGIC ENGINE (Hidden Radio Buttons) --- */
+        input[type="radio"] {
+            display: none;
+        }
+
+        /* --- MAIN CONTAINER --- */
+        .container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            min-height: 600px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin-bottom: 0.2rem;
+            color: var(--text-main);
+        }
+
+        .tagline {
+            font-family: 'Lato', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            display: block;
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            color: #444;
+        }
+
+        .time-badge {
+            display: inline-block;
+            background: #eee;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        /* --- SCENES (Visibility Logic) --- */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .scene.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0);
+            position: relative; /* To take up space in flow if needed, but absolute is better for fade */
+        }
+
+        /* --- BUTTONS --- */
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        label.choice-btn {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        label.choice-btn:hover {
+            border-color: var(--accent);
+            background: #fffcf9;
+            transform: translateX(5px);
+        }
+
+        label.choice-btn span {
+            pointer-events: none;
+        }
+
+        label.choice-btn::after {
+            content: '→';
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: var(--transition);
+            color: var(--accent);
+        }
+
+        label.choice-btn:hover::after {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* --- RESTART BUTTON --- */
+        .restart-btn {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .restart-link {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            border-bottom: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .restart-link:hover {
+            color: var(--accent);
+            border-bottom: 1px solid var(--accent);
+        }
+
+        /* --- ENDING STYLES --- */
+        .ending-card {
+            text-align: center;
+        }
+        .ending-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+        .ending-positive { color: #5e8b7e; }
+        .ending-mixed { color: #d4a373; }
+        .ending-negative { color: #bc4749; }
+
+        /* --- CSS LOGIC: SHOWING SCENES BASED ON CHECKED RADIOS --- */
+
+        /* 1. Default State: Show Intro */
+        #intro:checked ~ .container .scene-intro {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0);
+            position: relative;
+        }
+        
+        /* 2. Level 1 Choices: Hide Intro, Show Choice 1 */
+        #opt1:checked ~ .container .scene-intro,
+        #opt2:checked ~ .container .scene-intro,
+        #opt3:checked ~ .container .scene-intro {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        #opt1:checked ~ .container .scene-l1-1,
+        #opt2:checked ~ .container .scene-l1-2,
+        #opt3:checked ~ .container .scene-l1-3 {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0);
+            position: relative;
+        }
+
+        /* 3. Level 2 Choices: Hide L1, Show L2 */
+        /* If we are in L1-1, hide it when L2 options are picked */
+        #l2-opt1:checked ~ .container .scene-l1-1,
+        #l2-opt2:checked ~ .container .scene-l1-1,
+        #l2-opt3:checked ~ .container .scene-l1-2,
+        #l2-opt4:checked ~ .container .scene-l1-2,
+        #l2-opt5:checked ~ .container .scene-l1-3,
+        #l2-opt6:checked ~ .container .scene-l1-3 {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        /* Show specific L2 scenes */
+        #l2-opt1:checked ~ .container .scene-l2-1,
+        #l2-opt2:checked ~ .container .scene-l2-1 {
+            opacity: 1; pointer-events: all; transform: translateY(0); position: relative;
+        }
+        #l2-opt3:checked ~ .container .scene-l2-2,
+        #l2-opt4:checked ~ .container .scene-l2-2 {
+            opacity: 1; pointer-events: all; transform: translateY(0); position: relative;
+        }
+        #l2-opt5:checked ~ .container .scene-l2-3,
+        #l2-opt6:checked ~ .container .scene-l2-3 {
+            opacity: 1; pointer-events: all; transform: translateY(0); position: relative;
+        }
+
+        /* 4. Endings: Hide L2, Show Ending */
+        /* Logic to hide L2 scenes when endings are triggered */
+        #end1:checked ~ .container .scene-l2-1,
+        #end2:checked ~ .container .scene-l2-1,
+        #end3:checked ~ .container .scene-l2-2,
+        #end4:checked ~ .container .scene-l2-2,
+        #end5:checked ~ .container .scene-l2-3,
+        #end6:checked ~ .container .scene-l2-3 {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        /* Show specific Endings */
+        #end1:checked ~ .container .scene-end-1,
+        #end2:checked ~ .container .scene-end-2,
+        #end3:checked ~ .container .scene-end-3,
+        #end4:checked ~ .container .scene-end-4,
+        #end5:checked ~ .container .scene-end-5,
+        #end6:checked ~ .container .scene-end-6 {
+            opacity: 1; pointer-events: all; transform: translateY(0); position: relative;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 480px) {
+            .container { padding: 25px; min-height: 100vh; border-radius: 0; }
+            h1 { font-size: 2.2rem; }
+            .scene { padding: 25px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- LOGIC ENGINE: Hidden Inputs -->
+    <!-- Level 1 -->
+    <input type="radio" name="story" id="intro" checked>
+    <input type="radio" name="story" id="opt1">
+    <input type="radio" name="story" id="opt2">
+    <input type="radio" name="story" id="opt3">
+
+    <!-- Level 2 -->
+    <input type="radio" name="story" id="l2-opt1">
+    <input type="radio" name="story" id="l2-opt2">
+    <input type="radio" name="story" id="l2-opt3">
+    <input type="radio" name="story" id="l2-opt4">
+    <input type="radio" name="story" id="l2-opt5">
+    <input type="radio" name="story" id="l2-opt6">
+
+    <!-- Endings -->
+    <input type="radio" name="story" id="end1">
+    <input type="radio" name="story" id="end2">
+    <input type="radio" name="story" id="end3">
+    <input type="radio" name="story" id="end4">
+    <input type="radio" name="story" id="end5">
+    <input type="radio" name="story" id="end6">
+
+    <div class="container">
+        
+        <!-- SCENE 0: INTRO -->
+        <div class="scene scene-intro">
+            <span class="tagline">One decision. A completely different day.</span>
+            <h1>PATH</h1>
+            <br>
+            <span class="time-badge">8:15 AM</span>
+            <p>Your phone is vibrating violently on the bedside table. It's your roommate, Rahul. You were supposed to be in the 8:30 AM Data Structures class. The first lecture always has attendance.</p>
+            <p>You look at the clock. You have exactly 15 minutes to get to the block across campus.</p>
+            
+            <div class="options">
+                <label for="opt1" class="choice-btn">
+                    <span>Rush immediately (The Sprinter)</span>
+                </label>
+                <label for="opt2" class="choice-btn">
+                    <span>Skip first two lectures (The Chill)</span>
+                </label>
+                <label for="opt3" class="choice-btn">
+                    <span>Call in sick (The Risky)</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 1.1: RUSHING -->
+        <div class="scene scene-l1-1">
+            <span class="time-badge">8:17 AM</span>
+            <p>You throw on yesterday's jeans and grab your bag. You're out the door in 2 minutes. The campus gate is a 10-minute walk or a 3-minute auto-rickshaw ride away.</p>
+            
+            <div class="options">
+                <label for="l2-opt1" class="choice-btn">
+                    <span>Hail an Auto (₹50)</span>
+                </label>
+                <label for="l2-opt2" class="choice-btn">
+                    <span>Run/Walk Fast (Free)</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 1.2: SKIPPING -->
+        <div class="scene scene-l1-2">
+            <span class="time-badge">8:20 AM</span>
+            <p>You text Rahul: "Going late, mark me present if you can." You decide to stay in the hostel. The quiet room is tempting, but so is the canteen gossip.</p>
+            
+            <div class="options">
+                <label for="l2-opt3" class="choice-btn">
+                    <span>Study in the room</span>
+                </label>
+                <label for="l2-opt4" class="choice-btn">
+                    <span>Go to the Canteen</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 1.3: SICK -->
+        <div class="scene scene-l1-3">
+            <span class="time-badge">8:25 AM</span>
+            <p>You decide to fake a fever. You need to convince the Class Representative (CR) via WhatsApp so you don't get marked absent.</p>
+            
+            <div class="options">
+                <label for="l2-opt5" class="choice-btn">
+                    <span>Send a detailed voice note</span>
+                </label>
+                <label for="l2-opt6" class="choice-btn">
+                    <span>Send a generic text</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.1: AUTO RIDE -->
+        <div class="scene scene-l2-1">
+            <span class="time-badge">8:28 AM</span>
+            <p>You get an auto, but the driver takes a shortcut through a massive pothole. You spill your coffee all over your shirt. You arrive at the gate at 8:35 AM.</p>
+            
+            <div class="options">
+                <label for="end1" class="choice-btn">
+                    <span>Enter quietly through the back door</span>
+                </label>
+                <label for="end2" class="choice-btn">
+                    <span>Apologize to the professor loudly</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.2: RUNNING -->
+        <div class="scene scene-l2-2">
+            <span class="time-badge">8:29 AM</span>
+            <p>You sprint across the campus, lungs burning. You skip breakfast but make it to the classroom door just as the professor is writing the date on the board.</p>
+            
+            <div class="options">
+                <label for="end3" class="choice-btn">
+                    <span>Sit in the back, catch your breath</span>
+                </label>
+                <label for="end4" class="choice-btn">
+                    <span>Slip into your usual front seat</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.3: STUDYING -->
+        <div class="scene scene-l2-3">
+            <span class="time-badge">10:30 AM</span>
+            <p>You stayed in the room and actually finished your pending assignment. Rahul texts you: "Sir took attendance manually. You're marked absent."</p>
+            
+            <div class="options">
+                <label for="end5" class="choice-btn">
+                    <span>Accept fate, enjoy the free time</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.4: CANTEEN -->
+        <div class="scene scene-l2-4">
+            <span class="time-badge">10:30 AM</span>
+            <p>The canteen is full. You meet seniors who tell you about a surprise quiz in the next class. You didn't study for it.</p>
+            
+            <div class="options">
+                <label for="end6" class="choice-btn">
+                    <span>Panic and run to the library</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.5: VOICE NOTE -->
+        <div class="scene scene-l2-5">
+            <span class="time-badge">9:00 AM</span>
+            <p>Your voice sounds too energetic for someone with a "102-degree fever." The CR replies: "Bro, I heard you laughing in the background. Attendance is gone."</p>
+            
+            <div class="options">
+                <label for="end5" class="choice-btn">
+                    <span>Facepalm and go back to sleep</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- SCENE 2.6: GENERIC TEXT -->
+        <div class="scene scene-l2-6">
+            <span class="time-badge">9:00 AM</span>
+            <p>You sent: "Sir, not feeling well." Simple and effective. The CR marks you present out of sympathy. You have the whole day off.</p>
+            
+            <div class="options">
+                <label for="end5" class="choice-btn">
+                    <span>Order Biryani and watch Netflix</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- ENDINGS -->
+
+        <!-- Ending 1: Mixed (Stained Shirt) -->
+        <div class="scene scene-end-1 ending-card">
+            <h2 class="ending-title ending-mixed">The Stained Shirt</h2>
+            <p>You made it to class, but you smell like stale coffee and look disheveled. The professor notices but lets you sit. You survive the lecture, but your confidence is ruined for the day.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+        <!-- Ending 2: Negative (Embarrassment) -->
+        <div class="scene scene-end-2 ending-card">
+            <h2 class="ending-title ending-negative">The Disruption</h2>
+            <p>You burst in apologizing loudly. The entire class turns to stare. The professor stops teaching to scold you for being 5 minutes late. Worst possible start to the day.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+        <!-- Ending 3: Positive (Safe) -->
+        <div class="scene scene-end-3 ending-card">
+            <h2 class="ending-title ending-positive">The Invisible Man</h2>
+            <p>You slipped in unnoticed. You're hungry, but you secured your attendance. A solid, safe win for a chaotic morning.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+        <!-- Ending 4: Positive (Hero) -->
+        <div class="scene scene-end-4 ending-card">
+            <h2 class="ending-title ending-positive">The Overachiever</h2>
+            <p>You made it, sat in the front, and answered the first question correctly. The professor is impressed. You start the day with a massive confidence boost.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+        <!-- Ending 5: Mixed (Absent but Chill) -->
+        <div class="scene scene-end-5 ending-card">
+            <h2 class="ending-title ending-mixed">The Trade-Off</h2>
+            <p>You missed the attendance, which hurts your internal marks. However, you finished your assignment and had a peaceful morning. It's a balanced day.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+        <!-- Ending 6: Negative (Panic) -->
+        <div class="scene scene-end-6 ending-card">
+            <h2 class="ending-title ending-negative">The Surprise Quiz</h2>
+            <p>You ran to the library but couldn't cover the syllabus in time. You walk into the next class unprepared for the surprise quiz. Disaster strikes.</p>
+            <div class="restart-btn"><a href="." class="restart-link">Restart Your Day ↺</a></div>
+        </div>
+
+    </div>
+
+</body>
+</html>
